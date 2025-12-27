@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Today's Birthdays</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;background:#eef1f7}
+.container{max-width:900px;margin:40px auto;background:#fff;padding:30px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+h2{color:#2c3e50}
+button{background:#2563eb;color:#fff;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;margin-top:15px}
+button:hover{background:#1d4ed8}
+label{display:block;padding:8px 0;font-size:15px}
+.popup{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
+.popup-content{background:#fff;padding:25px;border-radius:8px;text-align:center;min-width:300px}
+.loader{border:5px solid #eee;border-top:5px solid #2563eb;border-radius:50%;width:50px;height:50px;animation:spin 1s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.success{color:#16a34a;font-size:16px}
+.error{color:#dc2626;font-size:16px}
+.link{display:inline-block;margin-top:20px;color:#2563eb;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Today's Birthdays 🎉</h2>
+
+{% if birthdays %}
+<form id="sendForm">
+{% for b in birthdays %}
+<label>
+<input type="checkbox" name="person" value="{{ b[1] }}|{{ b[2] }}|{{ b[5] }}">
+ {{ b[1] }} ({{ b[2] }})
+</label>
+{% endfor %}
+<button type="button" onclick="sendEmails()">Send Birthday Emails</button>
+</form>
+{% else %}
+<p>No birthdays today.</p>
+{% endif %}
+
+<a class="link" href="/">← Back</a>
+</div>
+
+<div id="popup" class="popup">
+ <div id="status" class="popup-content"></div>
+</div>
+
+<script>
+function sendEmails(){
+ const selected=[...document.querySelectorAll('input[name=person]:checked')].map(p=>{
+   const [name,email,gender]=p.value.split('|');
+   return {name,email,gender};
+ });
+
+ if(selected.length===0){
+   showPopup('<p class="error">Please select at least one person.</p>');
+   return;
+ }
+
+ showPopup('<div class="loader"></div><p>Sending emails...</p>');
+
+ fetch('/send',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({selected})
+ })
+ .then(r=>r.json())
+ .then(()=>{
+   showPopup('<p class="success">🎉 Emails sent successfully!</p>');
+ })
+ .catch(()=>{
+   showPopup('<p class="error">❌ Failed to send emails.</p>');
+ });
+}
+
+function showPopup(html){
+ document.getElementById('popup').style.display='flex';
+ document.getElementById('status').innerHTML=html;
+ setTimeout(()=>{document.getElementById('popup').style.display='none';},2500);
+}
+</script>
+</body>
+</html>
